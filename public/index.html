@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PUMP STORE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600&family=Kanit:wght@800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --mint: #3ef2b4;
+    --mint-deep: #1fb98a;
+    --forest: #0a4a39;
+    --text: #effff8;
+    --muted: #a8d4c4;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "Anuphan", system-ui, sans-serif;
+    color: var(--text);
+    background: linear-gradient(to top, var(--mint) 0%, var(--mint-deep) 20%, var(--forest) 48%, #000 82%) no-repeat #000;
+    background-attachment: fixed;
+  }
+  .page { min-height: 100svh; display: flex; flex-direction: column; padding: 20px clamp(20px, 5vw, 64px) 0; }
+
+  header { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .brand { font-family: "Kanit", sans-serif; font-weight: 800; font-size: 1.25rem; letter-spacing: .02em; }
+  .who { display: flex; align-items: center; gap: 12px; font-size: .95rem; }
+  .who img { width: 34px; height: 34px; border-radius: 50%; }
+  .who .bal { color: var(--mint); font-weight: 600; }
+
+  .btn {
+    font: inherit; font-weight: 600; cursor: pointer; border: 0; border-radius: 999px;
+    padding: 12px 22px; background: var(--mint); color: #00140d; text-decoration: none; display: inline-block;
+  }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid rgba(239,255,248,.35); padding: 8px 16px; }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+  main { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+  .intro { max-width: 34rem; padding-bottom: clamp(24px, 6vh, 56px); }
+  .intro p { color: var(--muted); font-size: 1.1rem; line-height: 1.7; margin-bottom: 22px; }
+  .note { margin-top: 14px; font-size: .9rem; color: var(--muted); }
+  .err { color: #ffd2d2; margin-top: 12px; font-size: .95rem; }
+
+  h1 {
+    font-family: "Kanit", sans-serif; font-weight: 800; line-height: .88;
+    font-size: clamp(3.6rem, 17vw, 15rem); letter-spacing: -.01em;
+    color: #00140d; margin-left: -.04em; padding-bottom: .06em;
+  }
+  h1 span { display: block; }
+  @media (min-width: 900px) { h1 span { display: inline; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="brand" id="brand">PUMP STORE</div>
+    <div class="who" id="who"></div>
+  </header>
+
+  <main>
+    <div class="intro">
+      <p>เติมเงิน เลือกซื้อสินค้า แล้วรับของจากกล่องจดหมายในเว็บได้ทันที</p>
+      <div id="actions"></div>
+      <div class="err" id="err" role="alert" hidden>เข้าสู่ระบบไม่สำเร็จ ลองกดเข้าสู่ระบบอีกครั้ง</div>
+    </div>
+    <h1 id="title"><span>PUMP</span> <span>STORE</span></h1>
+  </main>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+function el(tag, props = {}, text) {
+  const n = document.createElement(tag);
+  Object.assign(n, props);
+  if (text != null) n.textContent = text;
+  return n;
+}
+
+async function boot() {
+  if (new URLSearchParams(location.search).has('error')) $('err').hidden = false;
+
+  let data;
+  try { data = await (await fetch('/api/me')).json(); }
+  catch { data = { shopName: 'PUMP STORE', user: null }; }
+
+  document.title = data.shopName;
+  $('brand').textContent = data.shopName;
+  const [a, ...rest] = data.shopName.split(' ');
+  $('title').replaceChildren(el('span', {}, a), document.createTextNode(' '), el('span', {}, rest.join(' ')));
+
+  const who = $('who'), actions = $('actions');
+  if (!data.user) {
+    actions.append(el('a', { className: 'btn', href: '/auth/login' }, 'เข้าสู่ระบบด้วย Discord'));
+    return;
+  }
+  const u = data.user;
+  if (u.avatar) who.append(el('img', { src: u.avatar, alt: '' }));
+  who.append(el('span', {}, u.username));
+  who.append(el('span', { className: 'bal' }, `${u.balance.toLocaleString('th-TH')} บาท`));
+  const out = el('button', { className: 'btn ghost', type: 'button' }, 'ออกจากระบบ');
+  out.onclick = async () => { await fetch('/auth/logout', { method: 'POST' }); location.reload(); };
+  who.append(out);
+  actions.append(el('div', { className: 'note' }, 'เข้าสู่ระบบแล้ว ร้านค้ากำลังเตรียมเปิด'));
+}
+boot();
+</script>
+</body>
+</html>
